@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.sqlite*
+*.db
+*.log
+.env*
+.venv/
+.vscode/
+node_modules/
+web/dist/
+data/
+scripts/legacy/
+docs/*.pdf
+weights/
+runs/
+reports/
