@@ -2,6 +2,8 @@
 
 Elma, muz ve portakalın görünür yüzey kalitesini inceleyen yerel bir uygulama. React ve FastAPI arayüzü, üç kamera akışını YOLOv8n ve FruitQualityNet ile değerlendirir.
 
+![FruitInspect AI genel bakış ekranı](docs/fruitinspect-ai.png)
+
 ## GitHub üzerinden kurulum
 
 Bu depo kaynak kodunu içerir. Çıkarım için aşağıdaki yerel deney dosyalarını aynı dizin yapısıyla sağlamanız gerekir. Eğitim betikleri ve mimari kodu scripts klasöründedir.
