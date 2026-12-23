@@ -1,0 +1,5 @@
+detector,net,species,gt_defective,localized_defective,predicted_defective,true_positive,called_healthy,precision,recall
+species,quality_convnext_tiny,all,1007,526,651,487,39,0.7481,0.4836
+species,quality_convnext_tiny,apple,534,188,194,167,21,0.8608,0.3127
+species,quality_convnext_tiny,banana,195,99,194,94,5,0.4845,0.4821
+species,quality_convnext_tiny,orange,278,239,263,226,13,0.8593,0.8129

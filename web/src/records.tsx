@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { testRows } from "./benchmark";
 import {
   Download,
   Search,
@@ -274,6 +275,19 @@ export function Info({ model: m }: Props) {
           </article>
         ))}
       </div>
+      <article>
+        <h2>{t("Ayrılmış test kümesi", "Held-out test set")} · YOLOv8n + ConvNeXt-Tiny</h2>
+        <p>{t("Araştırma modeli · 902 fotoğraf. Canlı sistemde ResNet18 kullanılıyor. Bu deney nesne filtresini ve kamera birleştirmeyi kapsamıyor.",
+          "Research model · 902 images. Live inference uses ResNet18. This evaluation excludes object filtering and camera fusion.")}</p>
+        <dl>
+          {testRows.map((r,i) => (
+            <div className="flat" key={r.species}>
+              <dt>{[t("Tümü","All"),t("Elma","Apple"),t("Muz","Banana"),t("Portakal","Orange")][i]} · {r.true_positive}/{r.gt_defective}</dt>
+              <dd>{t("Yakalama","Recall")} {pct(+r.recall)} · {t("Kesinlik","Precision")} {pct(+r.precision)}</dd>
+            </div>
+          ))}
+        </dl>
+      </article>
       <article>
         <h2>{t("Çalışma ortamı", "Runtime")}</h2>
         <p>

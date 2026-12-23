@@ -1,6 +1,29 @@
-﻿# FruitInspect AI
+# FruitInspect AI
 
 Elma, muz ve portakalın görünür yüzey kalitesini inceleyen yerel bir uygulama. React ve FastAPI arayüzü, üç kamera akışını YOLOv8n ve FruitQualityNet ile değerlendirir.
+
+[Deney raporu](docs/deneyler/RAPOR.md) · [PDF](docs/deneyler/FruitInspect_Rapor.pdf) · [Sonuç tabloları](docs/deneyler/) · [Proje rehberi](docs/PROJE.md)
+
+## Bulgular
+
+Yedi mimari çeşidiyle on eğitim ve beş görüntü ölçeği deneyi yapıldı. Tek karede YOLOv8n ve ConvNeXt-Tiny ile elde edilen sonuçlar aşağıdadır.
+
+| Veri bölümü | Yakalanan kusur | Kesinlik | Yakalama |
+|---|---:|---:|---:|
+| Doğrulama | 671 / 937 | %80,26 | %71,61 |
+| Ayrılmış test | 487 / 1.007 | %74,81 | %48,36 |
+
+Testte kaçan 520 kusurun 481’i tespitte eşleşmedi. En yoğun üç elma fotoğrafı 358 kusurlu kutu içeriyordu. Ölçüm kutu bazında yapıldı. Üç fiziksel kamerayla üretim hattı performansı henüz ölçülmedi.
+
+**Canlı uygulama** YOLOv8n ve ResNet18 kullanır. ConvNeXt-Tiny için karar eşiklerinin ayrıca belirlenmesi gerekir.
+
+## Neden 640 piksel?
+
+Test sonrasında doğrulama görüntüleriyle yapılan yeni koşuda 640 piksel en yüksek kusur F1 değerini verdi. İki ölçek birlikte dokuz ek kusur yakaladı ve 377 ek yanlış alarm üretti. Bu koşunun 640 piksel referansı 672 doğru kusurdur. Önceki kayıtla bir elma farkının nedeni kesinleşmedi.
+
+![Beş çıkarım yönteminin doğrulamada yakalama ve kesinlik karşılaştırması](docs/deneyler/comparison.png)
+
+## Uygulama
 
 ![FruitInspect AI genel bakış ekranı](docs/fruitinspect-ai.png)
 
@@ -23,7 +46,7 @@ if (!(Test-Path weights/yolov8s.pt)) {
 if ((Get-FileHash weights/yolov8s.pt).Hash -ne '1F47A78BF100391C2A140B7AC73A1CAAE18C32779BE7D310658112F7AC9AA78A') { throw 'Dosya doğrulanamadı' }
 ~~~
 
-weights/species.pt yerel YOLO ağırlığının bilgisayara özgü yolları temizlenmiş kopyasıdır. Ham görüntüler, kamera kayıtları, SQLite geçmişi, diğer deney ağırlıkları ve yerel raporlar paylaşılmamıştır. Aşağıdaki veri hazırlama ve deney notlarında bunlara yapılan başvurular yerel çalışma ortamı içindir. Uygulama eğitim yapmadan açılır.
+weights/species.pt yerel YOLO ağırlığının bilgisayara özgü yolları temizlenmiş kopyasıdır. Ham görüntüler, kamera kayıtları, SQLite geçmişi, deney ağırlıkları ve ham deney kayıtları paylaşılmamıştır. Aşağıdaki veri hazırlama ve deney notlarında bunlara yapılan başvurular yerel çalışma ortamı içindir. Uygulama eğitim yapmadan açılır.
 
 ## Çalıştırma
 
@@ -72,11 +95,11 @@ python -m uvicorn backend.app:app --port 8176
 
 ---
 
-# Meyve kusur tespiti
+## Veri hazırlama geçmişi
 
-## Kullanılacak veriler
+### İlk bölümleme
 
-- YOLO için data/detection/data.yaml kullanılır. Sınıf numaraları 0–5 sırasıyla Fresh Apple, Fresh Banana, Fresh Orange, Rotten Apple, Rotten Banana ve Rotten Orange. 4619 eğitim, 920 doğrulama, 902 test görüntüsü ve toplam 18858 kutu var.
+- İlk sürüm data/detection/data.yaml ile tanımlandı. Son deneyler için aşağıdaki ikinci sürüme bakın. Sınıf numaraları 0–5 sırasıyla Fresh Apple, Fresh Banana, Fresh Orange, Rotten Apple, Rotten Banana ve Rotten Orange. 4619 eğitim, 920 doğrulama, 902 test görüntüsü ve toplam 18858 kutu var.
 - Sınıflandırma için data/classification kullanılır. 1057 orijinal ve 8456 türev eğitimde, 225 orijinal doğrulamada, 229 orijinal testte. Klasör adları sınıfı belirtir.
 - data/review altındaki 24 görüntünün sınıfı ve kutuları elle doğrulanmalı. Alt klasör adları kaynak bölümü gösterir. Yeniden dahil ederken reports/manifest.csv içindeki split değerini kullanın.
 - data/initial ilk deneme kopyasıdır. Eğitim ve değerlendirmeye dahil etmeyin.
@@ -92,21 +115,10 @@ reports/manifest.csv kaynak yolu, SHA-256, algısal özet, grup, eski ve yeni b�
 
 ## İkinci kalite kontrolü
 
-YOLO için ikinci sürüm data/detection/data_v2.yaml kullanır. 4588 eğitim görüntüsü, 920 doğrulama ve 902 test görüntüsü vardır. [Yöntem ve sunum notları](reports/quality/sunum.md)
-[EDA grafikleri](reports/eda/Meyve_EDA.pdf) ve [sunum notları](reports/eda/anlatim.md)
-[YOLOv8n referans deneyi ve sonuçları](runs/baseline/sunum.md)
-[Hata analizi](reports/errors/sunum.md)
-[Üç sınıflı model ve ortak tür karşılaştırması](runs/species/sunum.md)
-[Muz deneyleri](reports/banana/sunum.md)
-[FruitQualityNet ve iki aşamalı doğrulama](reports/quality_net/sunum.md)
-[Kalibrasyon ve karar algoritması](reports/calibration/sunum.md)
-
+YOLO için ikinci sürüm data/detection/data_v2.yaml kullanır. 4588 eğitim görüntüsü, 920 doğrulama ve 902 test görüntüsü vardır. [Bölüm sayıları](docs/deneyler/bolumler.csv) ve [ölçüm yöntemi](docs/deneyler/RAPOR.md) birlikte okunmalıdır.
 
 ## Meyve dışı nesne filtresi
 
 Dağıtıma weights/yolov8s.pt dosyasını da ekleyin. scripts/fruit_guard.py, genel nesne modeli ile aynı türde ve IoU en az 0,35 olan bir doğrulama arar. Genel doğrulama yoksa özel modelin güveni en az 0,75 olmalı ve örtüşen kişi veya yüksek güvenli başka nesne bulunmamalıdır. Filtrelenmiş adaylar ekranda meyve olarak gösterilmez. Canlı akışta aynı türde üç ardışık kareden sonra kutu görünür, karar beş kareye dayanır. Filtre öncesindeki doğrulama metrikleri eski deneylere aittir. Daha önce doğru eşleşmiş 504 örneğin 467’si filtreyi geçti. Bu sonuç bağımsız doğruluk ölçümü değildir. Sunucu açıkken python scripts/test_guard_api.py ile örnek görselleri kayıt oluşturmadan sınayın.
 
 Üç kamera testi için test sunucusu 8176 portunda çalışırken proje kökünde python scripts/test_live.py ve web klasöründe node triple.mjs komutlarını çalıştırın. Bunlar karar kurallarını ve üç bağımsız tarayıcı akışını sınar. Kullanılan üç elma görseli aynı ürünün farklı açıları değildir. Fiziksel saha testi ayrıca gerekir.
-
-
-

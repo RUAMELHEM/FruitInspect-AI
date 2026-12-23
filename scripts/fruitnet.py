@@ -5,12 +5,24 @@ import torch.nn.functional as F
 from torchvision.models import resnet18
 root=Path(__file__).resolve().parents[1]
 class FruitQualityNet(nn.Module):
-    def __init__(self,pretrained=True):
+    def __init__(self,pretrained=True,arch='resnet18'):
         super().__init__()
-        net=resnet18(weights=None)
-        if pretrained:net.load_state_dict(torch.load(root/'weights/resnet18-f37072fd.pth',map_location='cpu',weights_only=True))
-        self.body=nn.Sequential(*list(net.children())[:-2])
-        self.shared=nn.Sequential(nn.Linear(1024,256),nn.LayerNorm(256),nn.ReLU(),nn.Dropout(.30))
+        import torchvision.models as models
+        net=models.get_model(arch,weights=None)
+        if pretrained:
+            filename=Path(models.get_model_weights(arch).DEFAULT.url).name
+            net.load_state_dict(torch.load(root/'weights'/filename,map_location='cpu',weights_only=True))
+        if arch.startswith('resnet'):
+            self.body=nn.Sequential(*list(net.children())[:-2])
+            width=net.fc.in_features
+        else:
+            width=next(layer.in_features for layer in net.classifier if isinstance(layer,nn.Linear))
+            features=list(net.features.children())
+            # Fine-tune the final block together with its output projection.
+            if arch!='convnext_tiny':
+                features=features[:-2]+[nn.Sequential(*features[-2:])]
+            self.body=nn.Sequential(*features)
+        self.shared=nn.Sequential(nn.Linear(2*width,256),nn.LayerNorm(256),nn.ReLU(),nn.Dropout(.30))
         self.quality=nn.Linear(256,2)
         self.species=nn.Linear(256,3)
         self.body.requires_grad_(False)

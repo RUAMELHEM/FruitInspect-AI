@@ -28,11 +28,12 @@ class Samples(Dataset):
 def stats(y,p):
     a,b,c,d=np.bincount(y*2+p,minlength=4)
     return [(a+d)/len(y),d/max(d+b,1),d/max(d+c,1),a/(2*a+b+c)+d/(2*d+b+c),int(a),int(b),int(c),int(d)]
-def run(alpha,train,valid):
+def run(alpha,train,valid,arch='resnet18'):
     random.seed(42);np.random.seed(42);torch.manual_seed(42)
     folder=root/'runs'/('quality_only' if not alpha else 'quality_multi')
+    if arch!='resnet18':folder=root/'runs'/('quality_'+arch)
     folder.mkdir(exist_ok=True)
-    model=FruitQualityNet().cuda()
+    model=FruitQualityNet(arch=arch).cuda()
     mean=torch.tensor([.485,.456,.406],device='cuda').view(1,3,1,1)
     std=torch.tensor([.229,.224,.225],device='cuda').view(1,3,1,1)
     weights=torch.tensor(np.bincount([int(r['quality']) for r in train.rows]),device='cuda',dtype=torch.float32).rsqrt()
@@ -42,15 +43,44 @@ def run(alpha,train,valid):
     head=list(model.shared.parameters())+list(model.quality.parameters())+list(model.species.parameters())
     opt=torch.optim.AdamW(head,lr=.001,weight_decay=.0001)
     best=(-1,-1);be=0
-    with (folder/'metrics.csv').open('x',newline='') as f:
+    history=folder/'metrics.csv'
+    last=folder/'last.pt'
+    resume=arch!='resnet18' and history.exists() and history.stat().st_size>0
+    done=0
+    saved=None
+    if resume:
+        with history.open() as src: records=list(csv.DictReader(src))
+        done=len(records)
+        if done:
+            winner=max(records,key=lambda r:(float(r['box_macro_f1']),float(r['box_recall'])))
+            best=float(winner['box_macro_f1']),float(winner['box_recall'])
+            be=int(winner['epoch'])
+            if done>=18 or done-be>=6:return
+            saved=torch.load(last if last.exists() else folder/'best.pt',map_location='cpu',weights_only=True)
+            assert saved['epoch']==done and saved['arch']==arch
+            model.load_state_dict(saved['state'])
+            print('Resume',arch,done+1,'optimizer restored:', 'opt' in saved,flush=True)
+    with history.open('a' if arch!='resnet18' else 'x',newline='') as f:
         log=csv.writer(f)
-        log.writerow(['epoch','seconds','train_quality','train_species','val_quality','val_species','species_acc']+[s+k for s in ['box_','photo_'] for k in ['acc','precision','recall','macro_f1','tn','fp','fn','tp']])
-        for epoch in range(1,19):
+        if not resume:log.writerow(['epoch','seconds','train_quality','train_species','val_quality','val_species','species_acc']+[s+k for s in ['box_','photo_'] for k in ['acc','precision','recall','macro_f1','tn','fp','fn','tp']])
+        for epoch in range(done+1,19):
             start=time.time()
-            if epoch==4:
+            if epoch==4 or (epoch==done+1 and done>=4):
                 model.tune=True;model.body[-1].requires_grad_(True)
                 opt=torch.optim.AdamW([{'params':head,'lr':3e-4},{'params':model.body[-1].parameters(),'lr':5e-5}],weight_decay=1e-4)
                 sched=torch.optim.lr_scheduler.CosineAnnealingLR(opt,15)
+                if done>=4 and 'opt' not in saved:
+                    factor=(1+math.cos(math.pi*(done-3)/15))/2
+                    for group in opt.param_groups:group['lr']*=factor
+                    sched.last_epoch=done-3
+            if saved and 'opt' in saved:
+                if done!=3:opt.load_state_dict(saved['opt'])
+                if done>=4:sched.load_state_dict(saved['sched'])
+                scaler.load_state_dict(saved['scaler'])
+                random.setstate(saved['random'])
+                torch.set_rng_state(saved['cpu'])
+                torch.cuda.set_rng_state(saved['gpu'])
+            saved=None
             values=[];preds=[]
             for loader in loaders:
                 learning=loader.dataset.train
@@ -82,7 +112,12 @@ def run(alpha,train,valid):
             if epoch>=4:sched.step()
             if (box[3],box[2])>best:
                 best=(box[3],box[2]);be=epoch
-                torch.save(dict(state=model.state_dict(),epoch=epoch,alpha=alpha),folder/'best.pt')
+                torch.save(dict(state=model.state_dict(),epoch=epoch,alpha=alpha,arch=arch),folder/'best.pt')
+            if arch!='resnet18':
+                torch.save(dict(state=model.state_dict(),epoch=epoch,arch=arch,opt=opt.state_dict(),
+                    sched=sched.state_dict() if epoch>=4 else None,scaler=scaler.state_dict(),
+                    random=random.getstate(),cpu=torch.get_rng_state(),gpu=torch.cuda.get_rng_state()),folder/'last.tmp')
+                os.replace(folder/'last.tmp',last)
             if epoch-be>=6:break
     print('BEST',folder.name,be,best,flush=True)
 if __name__=='__main__':

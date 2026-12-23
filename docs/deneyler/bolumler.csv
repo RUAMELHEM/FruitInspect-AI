@@ -1,0 +1,4 @@
+﻿split,images,boxes,single_box_images,max_boxes,original_png,all_png
+train,4588,11727,3230,45,1057,9513
+valid,920,3427,608,60,225,225
+test,902,3652,668,121,229,229

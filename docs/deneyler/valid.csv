@@ -1,0 +1,13 @@
+detector,net,species,gt_defective,localized_defective,predicted_defective,true_positive,called_healthy,precision,recall
+species,quality_convnext_tiny,all,937,724,836,671,53,0.8026,0.7161
+species,quality_convnext_tiny,apple,498,434,431,405,29,0.9397,0.8133
+species,quality_convnext_tiny,banana,200,74,179,66,8,0.3687,0.33
+species,quality_convnext_tiny,orange,239,216,226,200,16,0.885,0.8368
+banana_v3,quality_convnext_tiny,all,937,732,863,670,62,0.7764,0.715
+banana_v3,quality_convnext_tiny,apple,498,440,433,403,37,0.9307,0.8092
+banana_v3,quality_convnext_tiny,banana,200,82,211,75,7,0.3555,0.375
+banana_v3,quality_convnext_tiny,orange,239,210,219,192,18,0.8767,0.8033
+banana_s,quality_convnext_tiny,all,937,712,815,659,53,0.8086,0.7033
+banana_s,quality_convnext_tiny,apple,498,428,418,400,28,0.9569,0.8032
+banana_s,quality_convnext_tiny,banana,200,62,151,55,7,0.3642,0.275
+banana_s,quality_convnext_tiny,orange,239,222,246,204,18,0.8293,0.8536
